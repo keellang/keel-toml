@@ -1,0 +1,30 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends clang python3 git ca-certificates
+      - name: Bootstrap Keel toolchain
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/keellang/keel /tmp/keel-src
+          python3 /tmp/keel-src/bootstrap/bootstrap.py --require-no-ocaml --out /tmp/keel-bin/keel
+      - name: Run unit tests
+        env:
+          KEEL_STD_DIR: /tmp/keel-src/std
+          KEEL_RUNTIME_DIR: /tmp/keel-src/runtime/native
+        run: |
+          set -euo pipefail
+          /tmp/keel-bin/keel test --project .
